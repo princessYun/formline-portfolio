@@ -6,8 +6,13 @@
 </style>
 <header><i aria-hidden="true"></i><b>Formline</b><span>도면 작업실</span></header>
 <main><p class="eyebrow">개인 포트폴리오 · 치수 기반 도면 생성</p><h1>제품 도면 생성기</h1><p>치수를 입력하고 검증한 뒤, 미리보기와 DXF 도면을 만듭니다.</p>
-<article><aside><h2>도면 설정</h2><label for="shape">제품 형태</label><select id="shape"><option value="boltPlate">배관 지지대용 체결판 (2D)</option><option value="plate">사각 판재</option><option value="cylinder">원기둥</option></select><button id="example" type="button">체결판 예제 불러오기</button><div id="inputs"></div><label class="check"><input id="dimensions" type="checkbox" checked>치수·치수선 표시</label><div id="msg" role="status" aria-live="polite"></div><button id="save">DXF 다운로드</button><button id="reset">기본 치수 복원</button><p class="note" id="export-note"></p></aside>
-<section class="sheet"><nav aria-label="도면 방향"></nav><p id="model-summary"></p><div class="canvas"><svg viewBox="0 0 700 440" role="img" aria-label="제품 도면"></svg></div><footer><span id="caption"></span><span>단위 mm · 화면 자동 맞춤</span></footer><details id="coordinates"><summary>구멍 중심 좌표 보기 (mm)</summary><table><thead><tr><th scope="col">구멍</th><th scope="col">X</th><th scope="col">Y</th></tr></thead><tbody></tbody></table><p>판 중심이 원점(0, 0)이며, +Y는 위쪽입니다.</p></details></section></article><p class="scope-note">체결판은 치수와 대칭 홀 배치를 이용한 2D 도면 생성 예제입니다.</p></main>
+<section class="portfolio-intro" aria-labelledby="portfolio-title">
+  <h2 id="portfolio-title">폼라인 포트폴리오</h2>
+  <p>아래에서 치수를 바꾸고 DXF를 내려받을 수 있습니다. 사진에서 부품 찾기, 360° 모델 확인, 수정 채팅은 배포된 작업실에서 체험할 수 있습니다.</p>
+  <p><a href="https://formline-drawing-studio.darkcape5.chatgpt.site/">사진 분석·3D 작업실 열기</a></p>
+</section>
+<article id="standard-drawing"><aside><h2>도면 설정</h2><label for="shape">제품 형태</label><select id="shape"><option value="boltPlate">배관 지지대용 체결판 (2D)</option><option value="plate">사각 판재</option><option value="cylinder">원기둥</option><option value="sphere">구</option></select><button id="example" type="button">체결판 예제 불러오기</button><div id="inputs"></div><label class="check"><input id="dimensions" type="checkbox" checked>치수·치수선 표시</label><div id="msg" role="status" aria-live="polite"></div><button id="save">DXF 다운로드</button><button id="reset">기본 치수 복원</button><p class="note" id="export-note"></p></aside>
+<section class="sheet" id="standard-sheet"><nav aria-label="도면 방향"></nav><p id="model-summary"></p><div class="canvas"><svg viewBox="0 0 700 440" role="img" aria-label="제품 도면"></svg></div><footer><span id="caption"></span><span>단위 mm · 화면 자동 맞춤</span></footer><details id="coordinates"><summary>구멍 중심 좌표 보기 (mm)</summary><table><thead><tr><th scope="col">구멍</th><th scope="col">X</th><th scope="col">Y</th></tr></thead><tbody></tbody></table><p>판 중심이 원점(0, 0)이며, +Y는 위쪽입니다.</p></details></section></article><p class="scope-note">체결판은 치수와 대칭 홀 배치를 이용한 2D 도면 생성 예제입니다.</p></main>
 <style>
 .check{display:flex;align-items:center;gap:9px;padding-top:14px;border-top:1px solid #d9dfda}.check input{width:18px;height:18px;accent-color:#205649;margin:0}.canvas{overflow:auto}svg{background-color:#fff;background-image:none}.outline{fill:#f2f6f3;stroke:#202d38;stroke-width:2.2;stroke-linejoin:round}.dimension-line{fill:none;stroke:#26352e;stroke-width:1}.dimension-arrow{fill:#26352e}.dimension-text{fill:#202d38;font-family:Arial,"Malgun Gothic",sans-serif;font-size:18px;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:5;stroke-linejoin:round}.centerline{stroke:#7c8982;stroke-width:1;stroke-dasharray:16 4 3 4;fill:none}.note{font-size:14px}footer{gap:16px;flex-wrap:wrap}@media(max-width:720px){.dimension-text{font-size:28px}}
 </style>
@@ -15,5 +20,9 @@
 .eyebrow{font-size:14px;color:#205649;margin-bottom:10px;font-weight:bold;letter-spacing:.02em}#example{width:100%;margin-top:12px;background:#edf5ef;border-color:#779889;font-size:14px;font-weight:bold}#inputs.fields-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.field-wide{grid-column:1/-1}.field{min-width:0}.field input{min-width:0}#msg:empty{display:none}#msg{margin-top:14px;padding:12px;background:#fff3e7;border-radius:6px}#msg ul{margin:0;padding-left:18px}input[aria-invalid=true]{border-color:#b74e25;background:#fff9f5}#model-summary{font-size:14px;padding:12px 18px;background:#f3f7f4;border-bottom:1px solid #d6dfd8;color:#304e41}#model-summary:empty{display:none}.hole{fill:white;stroke:#202d38;stroke-width:2.2}#coordinates{padding:14px 18px;border-top:1px solid #d6dfd8;font-size:14px}#coordinates summary{cursor:pointer;color:#205649;font-weight:bold}#coordinates table{width:100%;border-collapse:collapse;margin:12px 0}#coordinates th,#coordinates td{text-align:right;padding:6px;border-bottom:1px solid #dde4df}#coordinates th:first-child,#coordinates td:first-child{text-align:left}#coordinates p,.scope-note{font-size:14px;color:#53665b}.scope-note{margin-top:16px}#coordinates[hidden],#example[hidden]{display:none}
 </style>
 <script src="bolt-plate.js"></script>
-<script src="dxf-export.js"></script>
+<script src="dxf-export.js?v=part-dxf1"></script>
+<style>
+.portfolio-intro{margin-top:24px;padding:20px 24px;border:1px solid #c5cec7;border-radius:12px;background:#fff}
+.portfolio-intro h2,.portfolio-intro p{margin:0 0 8px}.portfolio-intro a{color:#205649;font-weight:bold}
+</style>
 <script src="studio.js"></script></html>

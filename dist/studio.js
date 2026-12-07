@@ -2,12 +2,14 @@ const q=s=>document.querySelector(s);
 const views=['등각도','정면도','평면도','우측면도'];
 let view=0;
 const cyl=()=>q('#shape').value==='cylinder';
+const sphere=()=>q('#shape').value==='sphere';
 const bolt=()=>q('#shape').value==='boltPlate';
 let currentBoltModel=null;
-function init(){
- const settings=bolt()?FormlineBoltPlate.fields.map(field=>[field.label,field.defaultValue,field.key]):cyl()?[['지름',80],['높이',60]]:[['가로',120],['세로',80],['두께',24]];
+function init(values){
+ if(!Array.isArray(values))values=null;
+ const settings=bolt()?FormlineBoltPlate.fields.map(field=>[field.label,field.defaultValue,field.key]):cyl()?[['지름',80],['높이',60]]:sphere()?[['지름',80]]:[['가로',120],['세로',80],['두께',24]];
  q('#inputs').className=bolt()?'fields-grid':'';
- q('#inputs').innerHTML=settings.map(([label,n,key],i)=>`<div class="field ${bolt()&&i===2?'field-wide':''}"><label for="d${i}">${label} (mm)</label><input type="number" id="d${i}" ${key?'data-field="'+key+'"':''} min="${bolt()?'0':'0.001'}" ${bolt()?'':'max="100000"'} step="any" value="${n}" aria-describedby="msg"></div>`).join('');
+ q('#inputs').innerHTML=settings.map(([label,n,key],i)=>`<div class="field ${bolt()&&i===2?'field-wide':''}"><label for="d${i}">${label} (mm)</label><input type="number" id="d${i}" ${key?'data-field="'+key+'"':''} min="${bolt()?'0':'0.001'}" ${bolt()?'':'max="100000"'} step="any" value="${values?(values[i]??''):n}" aria-describedby="msg"></div>`).join('');
  q('#example').hidden=!bolt();q('#coordinates').hidden=!bolt();
  q('#export-note').textContent=bolt()?'판 중심을 원점으로 외곽과 구멍 4개를 mm 단위로 저장합니다. 표시한 치수는 DXF에도 선과 문자로 포함됩니다.':'정면도·평면도·우측면도를 실제 치수(mm)로 저장합니다. 표시한 치수는 DXF에도 선과 문자로 포함됩니다.';
  draw();
@@ -39,20 +41,20 @@ function drawPlate(){
  q('nav').innerHTML='<button type="button" aria-pressed="true">체결판 정면도</button>';
  q('#caption').textContent='배관 지지대용 체결판 · 정면도'+(q('#dimensions').checked?' · 치수 표시':'');
  q('#model-summary').textContent='';q('#coordinates tbody').replaceChildren();
- if(!result.ok){q('svg').innerHTML='';q('svg').setAttribute('aria-label','입력값 오류로 체결판 도면을 생성하지 않았습니다.');return}
+ if(!result.ok){q('#standard-sheet svg').innerHTML='';q('#standard-sheet svg').setAttribute('aria-label','입력값 오류로 체결판 도면을 생성하지 않았습니다.');return}
  const model=result.model,p=model.parameters;
  q('#model-summary').textContent=`판 ${p.width} × ${p.height} mm · 구멍 4-Ø${p.holeDiameter} · 중심 간격 ${p.pitchX} × ${p.pitchY} mm`;
- q('svg').setAttribute('aria-label',`체결판 정면도, 판 ${p.width} × ${p.height} mm, 구멍 4개 지름 ${p.holeDiameter} mm, 가로 중심 간격 ${p.pitchX} mm, 세로 중심 간격 ${p.pitchY} mm`);
- q('svg').innerHTML='<g id="drawing">'+sketchPlate(model)+'</g>';
+ q('#standard-sheet svg').setAttribute('aria-label',`체결판 정면도, 판 ${p.width} × ${p.height} mm, 구멍 4개 지름 ${p.holeDiameter} mm, 가로 중심 간격 ${p.pitchX} mm, 세로 중심 간격 ${p.pitchY} mm`);
+ q('#standard-sheet svg').innerHTML='<g id="drawing">'+sketchPlate(model)+'</g>';
  q('#coordinates tbody').innerHTML=model.holes.map(h=>`<tr><th scope="row">${escapeText(h.id)}</th><td>${h.cx}</td><td>${h.cy}</td></tr>`).join('');
  fitDrawing();
 }
-function fitDrawing(){const group=q('#drawing');if(!group)return;const box=group.getBBox(),w=Math.max(700,box.width+90),h=Math.max(440,box.height+90);q('svg').setAttribute('viewBox',`${box.x+box.width/2-w/2} ${box.y+box.height/2-h/2} ${w} ${h}`)}
-function size(){let [w,d,h]=Array.from(document.querySelectorAll('#inputs input'),el=>el.valueAsNumber);return cyl()?[w,w,d]:[w,d,h]}
+function fitDrawing(){const group=q('#drawing');if(!group)return;const box=group.getBBox(),w=Math.max(700,box.width+90),h=Math.max(440,box.height+90);q('#standard-sheet svg').setAttribute('viewBox',`${box.x+box.width/2-w/2} ${box.y+box.height/2-h/2} ${w} ${h}`)}
+function size(){let [w,d,h]=Array.from(document.querySelectorAll('#inputs input'),el=>el.valueAsNumber);return sphere()?[w,w,w]:cyl()?[w,w,d]:[w,d,h]}
 const number=n=>String(n);
 const poly=(pts,color)=>`<polygon class="outline" points="${pts.join(' ')}" style="fill:${color}"/>`;
-function dim(a,b,offset,value){
- if(!q('#dimensions').checked)return '';
+function dim(a,b,offset,value,visible=q('#dimensions').checked){
+ if(!visible)return '';
  const A=a.map((v,i)=>v+offset[i]),B=b.map((v,i)=>v+offset[i]);
  const length=Math.hypot(B[0]-A[0],B[1]-A[1]),u=[(B[0]-A[0])/length,(B[1]-A[1])/length],n=[-u[1],u[0]];
  const move=(p,v,s)=>p.map((x,i)=>x+v[i]*s),text=typeof value==='number'?number(value):value;
@@ -66,6 +68,9 @@ function dim(a,b,offset,value){
  return `<g data-kind="dimension"><path class="dimension-line" d="${extension(a,A)} ${extension(b,B)} M${start}L${end}"/>${arrow(A,outer?-1:1)}${arrow(B,outer?1:-1)}<text class="dimension-text" transform="translate(${pos}) rotate(${angle})" y="-7">${text}</text></g>`;
 }
 function sketch(w,d,h){
+ if(sphere()){
+ return `<circle class="outline" cx="350" cy="210" r="130"/><path class="centerline" d="M204 210H496 M350 64V356"/>`+dim([220,210],[480,210],[0,-164],'SØ'+number(w));
+ }
  if(view===0&&!cyl()){
  const k=Math.min(470/(.866*(w+d)),280/(.5*(w+d)+h));
  const P=(x,y,z)=>[350+.866*k*(x-y-(w-d)/2),210+k*(.5*(x+y)-z-((w+d)/4-h/2))];
@@ -91,13 +96,13 @@ function draw(){
  const dims=size(),ok=dims.every(n=>Number.isFinite(n)&&n>=.001&&n<=100000);
  q('#save').disabled=!ok;q('#msg').textContent=ok?'':'0.001~100,000 mm 범위로 입력해 주세요.';
  q('nav').innerHTML=views.map((n,i)=>`<button data-id="${i}" aria-pressed="${i===view}">${n}</button>`).join('');
- q('#caption').textContent=(cyl()?'원기둥':'사각 판재')+' · '+views[view]+(q('#dimensions').checked?' · 치수 표시':'');
- q('svg').setAttribute('aria-label',(cyl()?'원기둥':'사각 판재')+' '+views[view]+' 도면'+(ok?' '+(cyl()?'지름 '+number(dims[0])+', 높이 '+number(dims[2]):'가로 '+number(dims[0])+', 세로 '+number(dims[1])+', 두께 '+number(dims[2]))+' mm':''));
- q('svg').innerHTML=ok?'<g id="drawing">'+sketch(...dims)+'</g>':'';
+ q('#caption').textContent=(sphere()?'구':cyl()?'원기둥':'사각 판재')+' · '+views[view]+(q('#dimensions').checked?' · 치수 표시':'');
+ q('#standard-sheet svg').setAttribute('aria-label',(sphere()?'구':cyl()?'원기둥':'사각 판재')+' '+views[view]+' 도면'+(ok?' '+(sphere()?'지름 '+number(dims[0]):cyl()?'지름 '+number(dims[0])+', 높이 '+number(dims[2]):'가로 '+number(dims[0])+', 세로 '+number(dims[1])+', 두께 '+number(dims[2]))+' mm':''));
+ q('#standard-sheet svg').innerHTML=ok?'<g id="drawing">'+sketch(...dims)+'</g>':'';
  if(ok)fitDrawing();
 }
 function dxf(w,d,h){
- return FormlineDXF.create({shape:cyl()?'cylinder':'plate',width:w,depth:d,height:h,showDimensions:q('#dimensions').checked});
+ return FormlineDXF.create({shape:sphere()?'sphere':cyl()?'cylinder':'plate',width:w,depth:d,height:h,showDimensions:q('#dimensions').checked});
 }
 q('#inputs').oninput=draw;q('#shape').onchange=init;q('#reset').onclick=init;
 q('#example').onclick=()=>{q('#shape').value='boltPlate';init()};

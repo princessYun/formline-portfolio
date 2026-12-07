@@ -4,9 +4,10 @@
   function create(options) {
     const shape = options.shape;
     const width = Number(options.width);
-    const depth = shape === 'cylinder' ? width : Number(options.depth);
-    const height = Number(options.height);
-    if (!['plate', 'cylinder'].includes(shape) ||
+    const sphere = shape === 'sphere';
+    const depth = shape === 'cylinder' || sphere ? width : Number(options.depth);
+    const height = sphere ? width : Number(options.height);
+    if (!['plate', 'cylinder', 'sphere'].includes(shape) ||
         ![width, depth, height].every(value => Number.isFinite(value) && value >= 0.001 && value <= 100000)) {
       throw new RangeError('Dimensions must be between 0.001 and 100000 mm.');
     }
@@ -19,7 +20,7 @@
     const offset = textHeight * 4;
     const spacing = textHeight * 4;
     const label = value => String(value);
-    const diameter = value => '%%c' + label(value);
+    const diameter = value => (sphere ? 'S%%c' : '%%c') + label(value);
     const textWidth = text => text.replace(/%%c/gi, 'D').length * textHeight * 0.68;
 
     function view(name, w, h, circular) {
@@ -84,7 +85,7 @@
         line('OUTLINE', 0, 0, w, 0); line('OUTLINE', w, 0, w, h);
         line('OUTLINE', w, h, 0, h); line('OUTLINE', 0, h, 0, 0);
       }
-      if (shape === 'cylinder') {
+      if (shape === 'cylinder' || sphere) {
         const reach = textHeight;
         line('CENTER', w / 2, -reach, w / 2, h + reach);
         if (circular) line('CENTER', -reach, h / 2, w + reach, h / 2);
@@ -102,9 +103,9 @@
       return { entities, bounds, x: 0, y: 0 };
     }
 
-    const front = view('FRONT', width, height, false);
-    const top = view('TOP', width, depth, shape === 'cylinder');
-    const right = view('RIGHT', depth, height, false);
+    const front = view('FRONT', width, height, sphere);
+    const top = view('TOP', width, depth, shape === 'cylinder' || sphere);
+    const right = view('RIGHT', depth, height, sphere);
     // Lay out using full annotation bounds so extreme aspect ratios stay separate.
     top.y = front.bounds.maxY + spacing - top.bounds.minY;
     right.x = Math.max(front.bounds.maxX, top.bounds.maxX) + spacing - right.bounds.minX;
@@ -162,8 +163,8 @@
   // Serialize the validated shared 2D model used by the preview. No hole
   // coordinates or measured values are recalculated in this output path.
   function createFromModel(model, options = {}) {
-    if (!model || model.kind !== 'boltPlate' || model.units !== 'mm' || !Array.isArray(model.entities)) {
-      throw new TypeError('A validated mm bolt plate model is required.');
+    if (!model || !['boltPlate', 'partOutline'].includes(model.kind) || model.units !== 'mm' || !Array.isArray(model.entities)) {
+      throw new TypeError('A validated millimetre outline model is required.');
     }
     const rows = [], add = (...items) => rows.push(...items);
     const numeric = value => {
@@ -252,9 +253,13 @@
     add(0, 'ENDSEC', 0, 'SECTION', 2, 'ENTITIES');
     for (const e of model.entities) {
       if (options.showDimensions === false && ['DIMENSION', 'DIM_TEXT'].includes(e.layer)) continue;
-      if (!layers.includes(e.layer) || !['LINE', 'CIRCLE', 'SOLID', 'TEXT'].includes(e.type)) throw new TypeError('Unsupported model entity.');
-      const subclass = { LINE: 'AcDbLine', CIRCLE: 'AcDbCircle', SOLID: 'AcDbTrace', TEXT: 'AcDbText' }[e.type];
+      if (!layers.includes(e.layer) || !['LINE', 'CIRCLE', 'SOLID', 'TEXT', 'LWPOLYLINE'].includes(e.type)) throw new TypeError('Unsupported model entity.');
+      const subclass = { LWPOLYLINE: 'AcDbPolyline', LINE: 'AcDbLine', CIRCLE: 'AcDbCircle', SOLID: 'AcDbTrace', TEXT: 'AcDbText' }[e.type];
       entity(e.type, ids.modelRecord, e.layer, subclass);
+      if (e.type === 'LWPOLYLINE') {
+        add(90, e.points.length, 70, 1);
+        for (const [x, y] of e.points) add(10, numeric(x), 20, numeric(y));
+      }
       if (e.type === 'LINE') { point(10, e.a); point(11, e.b); }
       if (e.type === 'CIRCLE') { point(10, e.center); add(40, numeric(e.radius)); }
       if (e.type === 'SOLID') {
