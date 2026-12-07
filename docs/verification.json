@@ -1,0 +1,88 @@
+{
+  "parser": {
+    "name": "ezdxf",
+    "version": "1.4.5",
+    "read_mode": "readfile (no recovery)"
+  },
+  "dxf_file": "bolt-plate-160x100.dxf",
+  "dxf_version": "AC1015",
+  "units": 4,
+  "audit": {
+    "errors": 0,
+    "fixes": 0
+  },
+  "entity_counts": {
+    "LINE": 29,
+    "CIRCLE": 4,
+    "SOLID": 9,
+    "TEXT": 5
+  },
+  "outline": {
+    "bounds": [
+      -80.0,
+      -50.0,
+      80.0,
+      50.0
+    ],
+    "width": 160.0,
+    "height": 100.0
+  },
+  "holes": [
+    {
+      "center": [
+        -60.0,
+        -30.0
+      ],
+      "radius": 6.0
+    },
+    {
+      "center": [
+        -60.0,
+        30.0
+      ],
+      "radius": 6.0
+    },
+    {
+      "center": [
+        60.0,
+        -30.0
+      ],
+      "radius": 6.0
+    },
+    {
+      "center": [
+        60.0,
+        30.0
+      ],
+      "radius": 6.0
+    }
+  ],
+  "pitches": [
+    120.0,
+    60.0
+  ],
+  "dimension_texts": [
+    "160",
+    "120",
+    "100",
+    "60",
+    "4-%%c12"
+  ],
+  "checks": {
+    "r2000_or_later": true,
+    "millimetres": true,
+    "clean_audit": true,
+    "outline": true,
+    "holes": true,
+    "hole_pitches": true,
+    "dimension_texts": true,
+    "dimension_linework": true
+  },
+  "checks_passed": 8,
+  "checks_total": 8,
+  "scope": "Independent DXF parser audit; not verification in a CAD viewer.",
+  "independent_render": {
+    "backend": "ezdxf SVGBackend",
+    "file": "bolt-plate-dxf.svg"
+  }
+}
